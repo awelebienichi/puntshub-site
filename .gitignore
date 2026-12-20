@@ -1,0 +1,15 @@
+# 21 Dec: the rules live in the private repo awelebienichi/puntshub-engine – never commit code here
+*.py
+*.pyc
+*.sh
+*.mjs
+_engine/
+__pycache__/
+builder/cache/
+builder/last.json
+builder/scores.json
+builder/fotmob_leagues.json
+builder/ncaa_names.json
+builder/ncaa_total_spread.json
+builder/nil_table.json
+tracker/web/
