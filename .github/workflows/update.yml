@@ -1,0 +1,43 @@
+name: Update results
+on:
+  schedule:
+    - cron: "*/15 * * * *"     # every 15 minutes (GitHub may start it a few minutes late)
+  workflow_dispatch:
+  push:
+    paths: ["tracker/tracker.json"]
+concurrency:
+  group: update-results
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the builder's rules from the private engine repo
+        uses: actions/checkout@v4
+        with: { repository: awelebienichi/puntshub-engine, ssh-key: "${{ secrets.ENGINE_KEY }}", path: _engine }
+      - name: Put the rules in place (never committed – .gitignore)
+        run: cp -R _engine/builder/. builder/ && cp -R _engine/tracker/. tracker/ && cp -R _engine/glitch/. glitch/ && rm -rf _engine
+      - name: Check the score feeds answer from here
+        run: |
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36"
+          curl -s -m 30 -A "$UA" -H "Referer: https://www.sportybet.com/" https://stats.fn.sportradar.com/sportybet/en/Europe:Berlin/gismo/match_info/68849790 | head -c 160; echo
+          curl -s -m 30 -A "$UA" -H "Accept: application/json" -H "Referer: https://www.sportybet.com/ng/" "https://www.sportybet.com/api/ng/factsCenter/event?eventId=sr:match:68849790&productId=3" | head -c 160; echo
+      - name: Check scores and rebuild the page
+        run: |
+          cd tracker
+          python3 track.py check
+          python3 web_page.py
+          python3 build_site.py ..
+      - name: Save results
+        run: |
+          git config user.name "results-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html sw.js manifest.webmanifest icon.svg .nojekyll tracker/results.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Results $(TZ=Africa/Lagos date '+%a %d %b %H:%M')"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
+          exit 1

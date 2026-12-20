@@ -1,0 +1,41 @@
+name: Build tickets from phone
+# An always-on listener: each run listens for build.html requests for ~5h45m (checking every few seconds) while
+# keeping team stats warm. The schedule keeps one more run queued so the next takes over as soon as one ends.
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: phone-build
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: write      # lets each run start its own replacement (listen.py handoff)
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the builder's rules from the private engine repo
+        uses: actions/checkout@v4
+        with: { repository: awelebienichi/puntshub-engine, ssh-key: "${{ secrets.ENGINE_KEY }}", path: _engine }
+      - name: Put the rules in place (never committed – .gitignore)
+        run: cp -R _engine/builder/. builder/ && cp -R _engine/tracker/. tracker/ && cp -R _engine/glitch/. glitch/ && rm -rf _engine
+      - uses: actions/cache@v4
+        with:
+          path: builder/cache
+          key: sr-${{ github.run_id }}
+          restore-keys: sr-
+      - name: Listen and build
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          B9_TOPIC: ${{ secrets.B9_TOPIC }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          TZ: Africa/Lagos
+          RUN_SECONDS: "20700"
+        run: |
+          git config user.name "results-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -u builder/listen.py
