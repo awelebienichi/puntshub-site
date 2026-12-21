@@ -1,3 +1,4 @@
+# PuntsHub site (21 Dec): rules come from the private engine repo
 name: Update results
 on:
   schedule:

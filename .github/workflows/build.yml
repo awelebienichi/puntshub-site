@@ -1,3 +1,4 @@
+# PuntsHub site (21 Dec): rules come from the private engine repo
 name: Build tickets from phone
 # An always-on listener: each run listens for build.html requests for ~5h45m (checking every few seconds) while
 # keeping team stats warm. The schedule keeps one more run queued so the next takes over as soon as one ends.
