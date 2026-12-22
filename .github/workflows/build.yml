@@ -33,6 +33,7 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           B9_TOPIC: ${{ secrets.B9_TOPIC }}
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          EMAIL_SECRET: ${{ secrets.EMAIL_SECRET }}
           GH_TOKEN: ${{ github.token }}
           TZ: Africa/Lagos
           RUN_SECONDS: "20700"
