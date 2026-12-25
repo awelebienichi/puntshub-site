@@ -4,8 +4,6 @@ on:
   schedule:
     - cron: "*/15 * * * *"     # every 15 minutes (GitHub may start it a few minutes late)
   workflow_dispatch:
-  push:
-    paths: ["tracker/tracker.json"]
 concurrency:
   group: update-results
   cancel-in-progress: false
@@ -22,6 +20,15 @@ jobs:
         with: { repository: awelebienichi/puntshub-engine, ssh-key: "${{ secrets.ENGINE_KEY }}", path: _engine }
       - name: Put the rules in place (never committed – .gitignore)
         run: cp -R _engine/builder/. builder/ && cp -R _engine/tracker/. tracker/ && cp -R _engine/glitch/. glitch/ && rm -rf _engine
+      - name: Users' data and the tracker (PRIVATE repo, 24 Dec)
+        uses: actions/checkout@v4
+        with: { repository: awelebienichi/puntshub-data, ssh-key: "${{ secrets.DATA_KEY }}", path: _data }
+      - name: Link the private data in place
+        run: |
+          mkdir -p _data/users _data/tracker
+          rm -rf builder/users && ln -s ../_data/users builder/users
+          for f in tracker.json results.json; do rm -f tracker/$f; touch _data/tracker/$f; ln -s ../_data/tracker/$f tracker/$f; done
+          git -C _data config user.name "results-bot"; git -C _data config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Check the score feeds answer from here
         run: |
           UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36"
@@ -37,8 +44,13 @@ jobs:
         run: |
           git config user.name "results-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html sw.js manifest.webmanifest icon.svg .nojekyll tracker/results.json
+          # 24 Dec: the results page lists every booking code – it goes to the private repo; the public front page just forwards
+          mv index.html _data/results.html; git checkout -q -- index.html
+          M="Results $(TZ=Africa/Lagos date '+%a %d %b %H:%M')"
+          git -C _data add results.html tracker/results.json
+          if ! git -C _data diff --cached --quiet; then git -C _data commit -qm "$M"; for i in 1 2 3; do git -C _data pull --rebase -q -X theirs && git -C _data push -q && break; sleep 5; done; fi
+          git add sw.js manifest.webmanifest icon.svg .nojekyll
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "Results $(TZ=Africa/Lagos date '+%a %d %b %H:%M')"
+          git commit -m "$M"
           for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
           exit 1

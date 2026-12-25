@@ -23,6 +23,15 @@ jobs:
         with: { repository: awelebienichi/puntshub-engine, ssh-key: "${{ secrets.ENGINE_KEY }}", path: _engine }
       - name: Put the rules in place (never committed – .gitignore)
         run: cp -R _engine/builder/. builder/ && cp -R _engine/tracker/. tracker/ && cp -R _engine/glitch/. glitch/ && rm -rf _engine
+      - name: Users' data and the tracker (PRIVATE repo, 24 Dec)
+        uses: actions/checkout@v4
+        with: { repository: awelebienichi/puntshub-data, ssh-key: "${{ secrets.DATA_KEY }}", path: _data }
+      - name: Link the private data in place
+        run: |
+          mkdir -p _data/users _data/tracker
+          rm -rf builder/users && ln -s ../_data/users builder/users
+          for f in tracker.json results.json; do rm -f tracker/$f; touch _data/tracker/$f; ln -s ../_data/tracker/$f tracker/$f; done
+          git -C _data config user.name "results-bot"; git -C _data config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - uses: actions/cache@v4
         with:
           path: builder/cache
